@@ -1,5 +1,5 @@
 import pytest
-from main import CustomInt, DeserializationResult
+from consumer import CustomInt, DeserializationResult
 
 
 def test_wrong_input_type():
