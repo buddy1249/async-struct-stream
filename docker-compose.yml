@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # 1. Официальный контейнер RabbitMQ с веб-панелью
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rmq-stand
+    ports:
+      - "5672:5672"   # Порт для передачи байт кодом
+      - "15672:15672" # Порт для веб-интерфейса в браузере
+    # Добавляем healthcheck, чтобы другие контейнеры знали, когда брокер полностью запустился
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Наш асинхронный обработчик (Consumer)
+  consumer:
+    build: .
+    container_name: telemetry-consumer
+    # Запускаем скрипт воркера
+    command: python consumer.py
+    environment:
+      # Указываем адрес подключения. 'rabbitmq' — это имя сервиса выше, Docker сам превратит его в нужный IP
+      - AMQP_URL=amqp://guest:guest@rabbitmq/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy # Ждем, пока брокер будет полностью готов
+
+  # 3. Наш имитатор датчиков (Producer)
+  producer:
+    build: .
+    container_name: telemetry-producer
+    # Запускаем скрипт датчиков
+    command: python producer.py
+    environment:
+      - AMQP_URL=amqp://guest:guest@rabbitmq/
+    depends_on:
+      rabbitmq:
+        condition: service_healthy # Ждем готовности брокера

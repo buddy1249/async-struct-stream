@@ -1,4 +1,5 @@
 import asyncio
+import os
 import struct
 import aio_pika
 
@@ -48,8 +49,10 @@ async def on_message_received(message: aio_pika.IncomingMessage):
         print(f"   Вырезанный остаток: {result.remaining_bytes}\n")
 
 async def start_consumer():
-    # 1. Подключаемся к брокеру
-    connection = await aio_pika.connect_robust("amqp://guest:guest@localhost/")
+    # Читаем URL из окружения Docker, либо берем дефолтный localhost
+    rmq_url = os.getenv("AMQP_URL", "amqp://guest:guest@localhost/")
+    connection = await aio_pika.connect_robust(rmq_url)
+    
     channel = await connection.channel()
     
     # Устанавливаем prefetch_count=1. Это значит, что этот воркер берет строго

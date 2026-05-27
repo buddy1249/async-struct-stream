@@ -1,4 +1,5 @@
 import asyncio
+import os
 import random
 import struct
 import aio_pika  # Импортируем библиотеку для работы с RMQ
@@ -19,13 +20,13 @@ async def fetch_sensor(sensor_id: int):
 # -----------------------------------------------------
 
 async def send_telemetry():
-    # 1. Подключаемся к брокеру (используем стандартные гостевые доступы)
-    connection = await aio_pika.connect_robust("amqp://guest:guest@localhost/")
+    # Читаем URL из окружения Docker, либо берем дефолтный localhost
+    rmq_url = os.getenv("AMQP_URL", "amqp://guest:guest@localhost/")
+    connection = await aio_pika.connect_robust(rmq_url)
     
-    # 2. Открываем канал внутри соединения (канал — это легкий поток для команд)
     channel = await connection.channel()
     
-    # 3. Объявляем очередь. Если её нет на сервере — RabbitMQ её создаст.
+    # 3. Объявляем очередь. Если её нет на сервере — R  abbitMQ её создаст.
     # durable=True означает, что очередь не пропадет при перезапуске брокера.
     queue_name = "telemetry_queue"
     await channel.declare_queue(queue_name, durable=True)
